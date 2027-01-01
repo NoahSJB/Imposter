@@ -1,0 +1,128 @@
+@import 'tailwindcss';
+
+/* Niedrige Displays (kleine Handys, eingeblendete Browserleisten) bekommen kompaktere Karten. */
+@custom-variant short (@media (max-height: 700px));
+@custom-variant tiny (@media (max-height: 600px));
+
+@theme {
+  /* Schrift: Bricolage Grotesque für alles mit Charakter, die Systemschrift für Bedienelemente */
+  --font-display: 'Bricolage Grotesque Variable', ui-rounded, 'Avenir Next', system-ui, sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+
+  /* Farben */
+  --color-ink: #0a1440;
+  --color-royal: #2b59ff;
+  --color-royal-deep: #1b35c4;
+  --color-night: #101f7a;
+  --color-mist: #e9eeff;
+  --color-sun: #ffc83d;
+  --color-sun-deep: #f2ae12;
+  --color-coral: #ff5470;
+  --color-mint: #21d4a8;
+  --color-grape: #8b5cf6;
+
+  /* Schatten: bläulich statt grau, damit sie auf dem blauen Grund nicht schmutzig wirken */
+  --shadow-card: 0 24px 48px -20px rgb(5 12 64 / 0.6);
+  --shadow-soft: 0 8px 20px -10px rgb(5 12 64 / 0.45);
+  --shadow-cta: 0 14px 28px -12px rgb(255 176 0 / 0.7);
+
+  --radius-card: 2rem;
+  --radius-panel: 1.5rem;
+  --radius-control: 1rem;
+
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    height: 100%;
+    background: var(--color-royal-deep);
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100%;
+    margin: 0;
+    font-family: var(--font-sans);
+    color: white;
+    background: var(--color-royal-deep);
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+
+  input {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-sun);
+    outline-offset: 3px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  /* Fester Hintergrund als eigene Ebene – „background-attachment: fixed“ ruckelt auf iOS. */
+  .app-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(120% 60% at 110% -10%, rgb(139 92 246 / 0.55) 0%, transparent 60%),
+      radial-gradient(90% 50% at -20% 105%, rgb(33 212 168 / 0.3) 0%, transparent 65%),
+      linear-gradient(168deg, #3668ff 0%, #2148e8 42%, #1329a6 100%);
+  }
+
+  .display {
+    font-family: var(--font-display);
+    font-stretch: 88%;
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
+    line-height: 1.02;
+  }
+
+  /* Siehe FitText.tsx: Wörter bleiben ganz, die Schriftgröße passt sich an. */
+  .fit-text {
+    overflow-wrap: normal;
+    word-break: keep-all;
+    hyphens: manual;
+    text-wrap: balance;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

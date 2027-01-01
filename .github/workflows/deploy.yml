@@ -1,0 +1,54 @@
+name: Deploy auf GitHub Pages
+
+# Jeder Push auf main prüft, baut und veröffentlicht die App.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Der Workflow schreibt den fertigen Build auf den Branch gh-pages.
+permissions:
+  contents: write
+
+# Nie zwei Veröffentlichungen gleichzeitig; ein neuerer Push ersetzt einen laufenden Lauf.
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Prüfen, bauen, veröffentlichen
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v7
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Linter
+        run: npm run lint
+
+      - name: Tests (Spiellogik und Begriffslisten)
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Auf gh-pages veröffentlichen
+        working-directory: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init --quiet --initial-branch=gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --quiet --message "Deploy ${GITHUB_SHA}"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
