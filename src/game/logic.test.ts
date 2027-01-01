@@ -9,9 +9,12 @@ import {
   maxImpostors,
   MIN_HINTS,
   MIN_PLAYERS,
+  MIN_TIMER_MINUTES,
+  MAX_TIMER_MINUTES,
   normalizeSettings,
   pickWord,
   resolveNames,
+  shufflePassOrder,
 } from './logic'
 import { shuffle, type Rng } from './random'
 
@@ -45,7 +48,16 @@ function makeCategory(id: string, size: number): Category {
 const testCategories = [makeCategory('alpha', 5), makeCategory('beta', 3)]
 
 function settingsFor(playerCount: number, impostorCount: number, categoryId = 'alpha', hintCount = 2): Settings {
-  return { playerCount, impostorCount, hintCount, names: [], categoryId }
+  return {
+    mode: 'single',
+    playerCount,
+    impostorCount,
+    hintCount,
+    timerEnabled: false,
+    timerMinutes: 5,
+    names: [],
+    categoryId,
+  }
 }
 
 describe('maxImpostors', () => {
@@ -92,6 +104,23 @@ describe('normalizeSettings', () => {
   it('ergänzt die Hinweis-Einstellung bei Daten aus einer älteren Version', () => {
     const legacy = { playerCount: 6, impostorCount: 2, names: ['A', 'B'], categoryId: 'beta' }
     expect(normalizeSettings(legacy, ids)).toMatchObject({ playerCount: 6, impostorCount: 2, hintCount: 2 })
+  })
+
+  it('kennt die beiden Spielmodi und fällt sonst auf ein Handy zurück', () => {
+    expect(normalizeSettings({ mode: 'multi' }, ids).mode).toBe('multi')
+    expect(normalizeSettings({ mode: 'online' as never }, ids).mode).toBe('single')
+    expect(normalizeSettings({}, ids).mode).toBe('single')
+  })
+
+  it('lässt den Timer standardmäßig aus und begrenzt die Minuten', () => {
+    expect(normalizeSettings({}, ids)).toMatchObject({ timerEnabled: false, timerMinutes: 5 })
+    expect(normalizeSettings({ timerEnabled: true, timerMinutes: 8 }, ids)).toMatchObject({
+      timerEnabled: true,
+      timerMinutes: 8,
+    })
+    expect(normalizeSettings({ timerEnabled: 'ja' as never }, ids).timerEnabled).toBe(false)
+    expect(normalizeSettings({ timerMinutes: 0 }, ids).timerMinutes).toBe(MIN_TIMER_MINUTES)
+    expect(normalizeSettings({ timerMinutes: 999 }, ids).timerMinutes).toBe(MAX_TIMER_MINUTES)
   })
 
   it('füllt die Namensliste auf und kürzt zu lange Namen', () => {
@@ -322,7 +351,7 @@ describe('createRound', () => {
 
   it('übernimmt eingetragene Namen und ergänzt fehlende', () => {
     const { round } = createRound({
-      settings: { playerCount: 3, impostorCount: 1, hintCount: 2, names: ['Mia', '', 'Mia'], categoryId: 'alpha' },
+      settings: { ...settingsFor(3, 1), names: ['Mia', '', 'Mia'] },
       categories: testCategories,
       usedWords: {},
       rng: seededRng(1),
@@ -332,6 +361,60 @@ describe('createRound', () => {
 
   it('wirft einen Fehler, wenn es keine Kategorie gibt', () => {
     expect(() => createRound({ settings: settingsFor(3, 1), categories: [], usedWords: {} })).toThrow()
+  })
+})
+
+describe('Reihenfolge beim Herumreichen', () => {
+  it('enthält jeden Spieler genau einmal', () => {
+    const rng = seededRng(5)
+    for (let players = MIN_PLAYERS; players <= MAX_PLAYERS; players++) {
+      const order = shufflePassOrder(players, undefined, rng)
+      expect([...order].sort((a, b) => a - b)).toEqual(Array.from({ length: players }, (_, i) => i))
+    }
+  })
+
+  it('ist nie zweimal hintereinander dieselbe', () => {
+    const rng = seededRng(6)
+    for (const players of [2, 3, 4, 6]) {
+      let previous = shufflePassOrder(players, undefined, rng)
+      for (let i = 0; i < 500; i++) {
+        const next = shufflePassOrder(players, previous, rng)
+        expect(next).not.toEqual(previous)
+        previous = next
+      }
+    }
+  })
+
+  it('lässt jeden Spieler ungefähr gleich oft anfangen', () => {
+    const rng = seededRng(7)
+    const firstHits = [0, 0, 0, 0, 0, 0]
+    let previous: number[] | undefined
+    const rounds = 6000
+    for (let i = 0; i < rounds; i++) {
+      previous = shufflePassOrder(6, previous, rng)
+      firstHits[previous[0]]++
+    }
+    for (const hits of firstHits) expect(hits / rounds).toBeCloseTo(1 / 6, 1)
+  })
+
+  it('wird von createRound mitgeliefert und wechselt von Runde zu Runde', () => {
+    const rng = seededRng(8)
+    const orders = new Set<string>()
+    let previousOrder: number[] | undefined
+    for (let i = 0; i < 30; i++) {
+      const { round } = createRound({
+        settings: settingsFor(6, 2),
+        categories: testCategories,
+        usedWords: {},
+        previousOrder,
+        rng,
+      })
+      expect([...round.order].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5])
+      expect(round.order).not.toEqual(previousOrder)
+      previousOrder = round.order
+      orders.add(round.order.join(','))
+    }
+    expect(orders.size).toBeGreaterThan(20)
   })
 })
 

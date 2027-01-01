@@ -1,8 +1,10 @@
-import type { Settings, UsedWords } from '../types'
+import type { Category, Settings, UsedWords } from '../types'
 import { normalizeSettings } from './logic'
+import { validateSession, type MultiSession } from './multiplayer'
 
 const SETTINGS_KEY = 'impostor:einstellungen:v1'
 const USED_WORDS_KEY = 'impostor:gespielte-begriffe:v1'
+const MULTI_SESSION_KEY = 'impostor:mehrere-handys:v1'
 
 function read(key: string): unknown {
   try {
@@ -45,4 +47,21 @@ export function loadUsedWords(): UsedWords {
 
 export function saveUsedWords(usedWords: UsedWords): void {
   write(USED_WORDS_KEY, usedWords)
+}
+
+/** Laufende Mehr-Handy-Partie – damit ein versehentliches Neuladen niemanden aus dem Spiel wirft. */
+export function loadMultiSession(categories: readonly Category[]): MultiSession | null {
+  return validateSession(read(MULTI_SESSION_KEY), categories)
+}
+
+export function saveMultiSession(session: MultiSession | null): void {
+  if (session) {
+    write(MULTI_SESSION_KEY, session)
+    return
+  }
+  try {
+    localStorage.removeItem(MULTI_SESSION_KEY)
+  } catch {
+    // siehe write()
+  }
 }

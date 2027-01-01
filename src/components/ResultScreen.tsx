@@ -10,10 +10,22 @@ interface ResultScreenProps {
   round: Round
   onNewRound: () => void
   onChangeSettings: () => void
+  /** Beschriftungen – bei mehreren Handys heißt es „Nächste Runde“ und „Spiel beenden“. */
+  newRoundLabel?: string
+  settingsLabel?: string
+  /** Kurzer Hinweis über den Schaltflächen */
+  note?: string
 }
 
 /** Auflösung: der Begriff, die Impostor und die Hinweise, die sie hatten. */
-export function ResultScreen({ round, onNewRound, onChangeSettings }: ResultScreenProps) {
+export function ResultScreen({
+  round,
+  onNewRound,
+  onChangeSettings,
+  newRoundLabel = 'Neue Runde',
+  settingsLabel = 'Einstellungen ändern',
+  note,
+}: ResultScreenProps) {
   const impostors = round.players.filter((p) => p.isImpostor).map((p) => p.name)
 
   return (
@@ -67,9 +79,10 @@ export function ResultScreen({ round, onNewRound, onChangeSettings }: ResultScre
       </div>
 
       <div className="mt-6 space-y-2.5">
-        <Button onClick={onNewRound}>Neue Runde</Button>
+        {note && <p className="pb-1 text-center text-[0.9375rem] leading-snug text-white/80">{note}</p>}
+        <Button onClick={onNewRound}>{newRoundLabel}</Button>
         <Button variant="ghost" onClick={onChangeSettings}>
-          Einstellungen ändern
+          {settingsLabel}
         </Button>
       </div>
     </Screen>

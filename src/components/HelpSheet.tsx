@@ -10,7 +10,7 @@ interface HelpSheetProps {
 
 const rules = [
   'Stellt ein, wie viele mitspielen, wie viele Impostor es gibt, aus welcher Kategorie der Begriff kommt und wie viele Hinweise die Impostor bekommen.',
-  'Gebt das Handy reihum. Jeder wischt seine Karte nach oben, merkt sich den Inhalt und tippt auf „Weiter“.',
+  'Gebt das Handy in der angezeigten Reihenfolge herum – die App lost sie jede Runde neu aus. Jeder wischt seine Karte nach oben, merkt sich den Inhalt und tippt auf „Weiter“.',
   'Alle sehen denselben Begriff – nur die Impostor nicht. Sie bekommen stattdessen ein bis drei Hinweiswörter.',
   'Reihum nennt jeder ein Wort, das zum Begriff passt, ohne ihn zu verraten. Die Impostor bluffen mit.',
   'Diskutiert, stimmt ab, wen ihr für einen Impostor haltet, und tippt auf „Auflösen“.',
@@ -40,6 +40,20 @@ export function HelpSheet({ open, onClose }: HelpSheetProps) {
       <p className="mt-1.5 text-[1.0625rem] leading-snug text-ink/80">
         Die Gruppe gewinnt, wenn sie alle Impostor enttarnt. Die Impostor gewinnen, wenn sie unentdeckt
         bleiben – oder den Begriff erraten, nachdem sie aufgeflogen sind.
+      </p>
+
+      <h3 className="display mt-7 text-xl font-bold">Mit mehreren Handys</h3>
+      <p className="mt-1.5 text-[1.0625rem] leading-snug text-ink/80">
+        Wählt oben „Mehrere Handys“. Der Host stellt alles ein, erstellt das Spiel und zeigt Code und
+        QR-Code. Alle anderen treten damit bei und sehen auf ihrem Handy nur die eigene Karte. Mit den
+        persönlichen QR-Codes ist jedes Handy fest einem Namen zugeordnet. Das Ganze braucht keinen Server:
+        Jedes Handy berechnet die Runde aus dem Code.
+      </p>
+
+      <h3 className="display mt-7 text-xl font-bold">Mit Timer</h3>
+      <p className="mt-1.5 text-[1.0625rem] leading-snug text-ink/80">
+        Ist der Timer an, läuft in jeder Runde ein Countdown. Ist die Zeit um, raten die Impostor den
+        Begriff – oder ihr stimmt ab, wer der Impostor ist.
       </p>
 
       <h3 className="display mt-7 text-xl font-bold">Als App aufs Handy</h3>

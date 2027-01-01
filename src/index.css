@@ -101,6 +101,58 @@
       linear-gradient(168deg, #3668ff 0%, #2148e8 42%, #1329a6 100%);
   }
 
+  /* Schieberegler (Timer): großer Daumen-Griff, gefüllte Spur bis zum aktuellen Wert */
+  .range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 2.75rem;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .range::-webkit-slider-runnable-track {
+    height: 0.625rem;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--color-royal) var(--range-fill, 0%),
+      rgb(10 20 64 / 0.12) var(--range-fill, 0%)
+    );
+  }
+
+  .range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 2rem;
+    height: 2rem;
+    margin-top: -0.6875rem;
+    border: 3px solid var(--color-royal);
+    border-radius: 50%;
+    background: white;
+    box-shadow: var(--shadow-soft);
+  }
+
+  .range::-moz-range-track {
+    height: 0.625rem;
+    border-radius: 999px;
+    background: rgb(10 20 64 / 0.12);
+  }
+
+  .range::-moz-range-progress {
+    height: 0.625rem;
+    border-radius: 999px;
+    background: var(--color-royal);
+  }
+
+  .range::-moz-range-thumb {
+    width: 1.625rem;
+    height: 1.625rem;
+    border: 3px solid var(--color-royal);
+    border-radius: 50%;
+    background: white;
+    box-shadow: var(--shadow-soft);
+  }
+
   .display {
     font-family: var(--font-display);
     font-stretch: 88%;

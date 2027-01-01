@@ -28,3 +28,26 @@ export function setIdle(value: boolean) {
   idle = value
   applyWhenIdle()
 }
+
+/**
+ * Sucht sofort nach einer neuen Version und lädt die Seite neu. Gebraucht wird das, wenn ein
+ * Mitspieler einem Spiel beitreten will, dessen Host schon eine neuere Version der App hat.
+ */
+export async function updateNow() {
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration()
+    await registration?.update()
+    // Kurz warten, bis der neue Service Worker installiert ist und sich meldet.
+    for (let i = 0; i < 20 && !updateWaiting; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 200))
+    }
+  } catch {
+    // Ohne Netz oder Service Worker bleibt nur das einfache Neuladen.
+  }
+  if (updateWaiting) {
+    updateWaiting = false
+    await applyUpdate(true)
+  } else {
+    window.location.reload()
+  }
+}

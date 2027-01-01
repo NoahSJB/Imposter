@@ -59,6 +59,11 @@ export default defineConfig(() => {
         },
       }),
     ],
+    build: {
+      // Ein einziges Paket ist gewollt: Es enthält alle Begriffe und wird für den Offline-Betrieb
+      // ohnehin komplett vorab gespeichert. Gepackt sind es rund 180 kB.
+      chunkSizeWarningLimit: 800,
+    },
     test: {
       include: ['src/**/*.test.ts'],
       environment: 'node',

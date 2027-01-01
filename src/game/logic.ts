@@ -14,6 +14,8 @@ export const MAX_PLAYERS = 20
 export const MAX_NAME_LENGTH = 16
 export const MIN_HINTS = 1
 export const MAX_HINTS = 3
+export const MIN_TIMER_MINUTES = 1
+export const MAX_TIMER_MINUTES = 15
 
 /** Impostor bleiben immer in der Minderheit: 3–4 Spieler → 1, 5–6 → 2, 7–8 → 3 … */
 export function maxImpostors(playerCount: number): number {
@@ -25,9 +27,12 @@ export function defaultName(index: number): string {
 }
 
 export const defaultSettings: Settings = {
+  mode: 'single',
   playerCount: 4,
   impostorCount: 1,
   hintCount: 2,
+  timerEnabled: false,
+  timerMinutes: 5,
   names: ['', '', '', ''],
   categoryId: RANDOM_CATEGORY_ID,
 }
@@ -45,6 +50,14 @@ export function normalizeSettings(input: Partial<Settings> | null | undefined, c
   const playerCount = clamp(input?.playerCount, MIN_PLAYERS, MAX_PLAYERS, defaultSettings.playerCount)
   const impostorCount = clamp(input?.impostorCount, 1, maxImpostors(playerCount), 1)
   const hintCount = clamp(input?.hintCount, MIN_HINTS, MAX_HINTS, defaultSettings.hintCount)
+  const mode = input?.mode === 'multi' ? 'multi' : 'single'
+  const timerEnabled = input?.timerEnabled === true
+  const timerMinutes = clamp(
+    input?.timerMinutes,
+    MIN_TIMER_MINUTES,
+    MAX_TIMER_MINUTES,
+    defaultSettings.timerMinutes,
+  )
 
   const rawNames = Array.isArray(input?.names) ? input.names : []
   const names = rawNames
@@ -58,7 +71,7 @@ export function normalizeSettings(input: Partial<Settings> | null | undefined, c
       ? input.categoryId
       : RANDOM_CATEGORY_ID
 
-  return { playerCount, impostorCount, hintCount, names, categoryId }
+  return { mode, playerCount, impostorCount, hintCount, timerEnabled, timerMinutes, names, categoryId }
 }
 
 /**
@@ -111,11 +124,41 @@ export interface CreateRoundInput {
   settings: Settings
   categories: readonly Category[]
   usedWords: UsedWords
+  /** Reihenfolge der vorigen Runde – die neue soll sich davon unterscheiden */
+  previousOrder?: readonly number[]
   rng?: Rng
 }
 
+/**
+ * Mischt, in welcher Reihenfolge das Handy herumgereicht wird. Damit es sich auch wirklich
+ * zufällig anfühlt, kommt nie zweimal hintereinander exakt dieselbe Reihenfolge heraus.
+ */
+export function shufflePassOrder(
+  playerCount: number,
+  previousOrder: readonly number[] | undefined,
+  rng: Rng = cryptoRng,
+): number[] {
+  const ids = Array.from({ length: playerCount }, (_, index) => index)
+  const isSame = (order: number[]) =>
+    previousOrder?.length === order.length && order.every((id, index) => id === previousOrder[index])
+
+  let order = shuffle(ids, rng)
+  for (let attempt = 0; attempt < 10 && playerCount > 1 && isSame(order); attempt++) {
+    order = shuffle(ids, rng)
+  }
+  // Fällt der Zufall zehnmal gleich aus (praktisch nur bei zwei Spielern), wird einfach weitergedreht.
+  if (playerCount > 1 && isSame(order)) order = [...order.slice(1), order[0]]
+  return order
+}
+
 /** Verteilt Rollen, zieht einen Begriff samt Hinweisen und bestimmt, wer anfängt. */
-export function createRound({ settings, categories, usedWords, rng = cryptoRng }: CreateRoundInput): {
+export function createRound({
+  settings,
+  categories,
+  usedWords,
+  previousOrder,
+  rng = cryptoRng,
+}: CreateRoundInput): {
   round: Round
   usedWords: UsedWords
 } {
@@ -157,6 +200,7 @@ export function createRound({ settings, categories, usedWords, rng = cryptoRng }
       word: entry.word,
       hints,
       starterId: randomInt(players.length, rng),
+      order: shufflePassOrder(players.length, previousOrder, rng),
     },
     usedWords: { ...usedWords, [category.id]: used },
   }

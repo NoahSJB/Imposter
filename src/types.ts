@@ -28,11 +28,19 @@ export interface Category {
 /** Kategorie-ID für „jede Runde eine zufällige Kategorie“ */
 export const RANDOM_CATEGORY_ID = 'zufall'
 
+/** „single“: ein Handy wird herumgereicht · „multi“: jeder spielt am eigenen Handy */
+export type GameMode = 'single' | 'multi'
+
 export interface Settings {
+  mode: GameMode
   playerCount: number
   impostorCount: number
   /** Wie viele Hinweiswörter die Impostor sehen (1 bis 3) */
   hintCount: number
+  /** Läuft während der Runde ein Countdown? */
+  timerEnabled: boolean
+  /** Dauer des Countdowns in Minuten */
+  timerMinutes: number
   /** Eingetragene Namen; leere Einträge werden zu „Spieler 1“, „Spieler 2“ … */
   names: string[]
   categoryId: string
@@ -52,6 +60,8 @@ export interface Round {
   hints: string[]
   /** id des Spielers, der die Runde eröffnet */
   starterId: number
+  /** Reihenfolge (Spieler-ids), in der das Handy im Ein-Handy-Modus herumgereicht wird */
+  order: number[]
 }
 
 /** Bereits gespielte Begriffe je Kategorie-ID */

@@ -1,5 +1,5 @@
 import { animate, AnimatePresence, motion, useMotionValue, useTransform } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { cx, initial, joinList, nameSizeClass, playerColor, vibrate, wordSizeClass } from '../lib/ui'
 import type { Player, Round } from '../types'
 import { Button, IconButton } from './Button'
@@ -14,7 +14,7 @@ interface RevealScreenProps {
   onAbort: () => void
 }
 
-type Phase = 'covered' | 'revealed' | 'closing'
+export type Phase = 'covered' | 'revealed' | 'closing'
 
 /** So weit (in Pixeln) oder so schnell (Pixel pro Sekunde) muss gewischt werden, damit die Karte aufgeht. */
 const SWIPE_DISTANCE = 90
@@ -28,8 +28,10 @@ const iosEase = [0.32, 0.72, 0, 1] as const
 export function RevealScreen({ round, onDone, onAbort }: RevealScreenProps) {
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState<Phase>('covered')
-  const total = round.players.length
-  const player = round.players[index]
+  // Das Handy wandert in zufälliger Reihenfolge (round.order) – jede Runde anders, nicht nach Namensliste.
+  const sequence = useMemo(() => round.order.map((id) => round.players[id]), [round])
+  const total = sequence.length
+  const player = sequence[index]
 
   function handleHidden() {
     if (index + 1 >= total) {
@@ -55,7 +57,7 @@ export function RevealScreen({ round, onDone, onAbort }: RevealScreenProps) {
           aria-valuenow={index + 1}
           aria-valuetext={`Spieler ${index + 1} von ${total}`}
         >
-          {round.players.map((p, i) => (
+          {sequence.map((p, i) => (
             <span key={p.id} className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
               <motion.span
                 className="block h-full rounded-full bg-white"
@@ -112,7 +114,7 @@ export function RevealScreen({ round, onDone, onAbort }: RevealScreenProps) {
                 Weiter
               </Button>
               <p className="mt-2 truncate text-center text-sm text-white/70">
-                Verdeckt deine Karte für {index + 1 < total ? round.players[index + 1].name : 'alle'}.
+                Verdeckt deine Karte für {index + 1 < total ? sequence[index + 1].name : 'alle'}.
               </p>
             </motion.div>
           )}
@@ -133,7 +135,7 @@ interface CardStackProps {
 }
 
 /** Rollenkarte unten, verdeckte Karte obenauf. Die obere lässt sich nach oben wegwischen. */
-function CardStack({ player, round, phase, remaining, onReveal, onHidden }: CardStackProps) {
+export function CardStack({ player, round, phase, remaining, onReveal, onHidden }: CardStackProps) {
   const y = useMotionValue(0)
   const rotate = useTransform(y, [-420, 0], [-5, 0])
   const roleScale = useTransform(y, [-240, 0], [1, 0.93])
@@ -262,7 +264,7 @@ interface RoleCardProps {
   hidden: boolean
 }
 
-function RoleCard({ player, round, hidden }: RoleCardProps) {
+export function RoleCard({ player, round, hidden }: RoleCardProps) {
   const teammates = round.players.filter((p) => p.isImpostor && p.id !== player.id).map((p) => p.name)
 
   if (player.isImpostor) {
@@ -363,7 +365,7 @@ function Confetti({ accent }: { accent: string }) {
       <svg
         aria-hidden="true"
         viewBox="0 0 342 180"
-        className="pointer-events-none absolute inset-x-0 bottom-0 w-full"
+        className="pointer-events-none absolute inset-x-0 bottom-0 w-full tiny:hidden"
       >
         <path d="M300 14v26M287 27h26" stroke="#8b5cf6" strokeWidth="7" strokeLinecap="round" />
         <rect x="18" y="26" width="44" height="13" rx="6.5" fill="#2b59ff" transform="rotate(24 40 32)" />
