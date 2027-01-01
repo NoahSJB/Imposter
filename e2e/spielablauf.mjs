@@ -75,7 +75,11 @@ async function run() {
   step('Einstellungen: Standardwerte, Grenzen und Eingaben')
   await expectText(page.getByRole('heading', { level: 1 }), 'Impostor')
   assert.equal(await page.locator('html').getAttribute('lang'), 'de')
-  assert.equal(await page.getByRole('radio').count(), 10, '9 Kategorien + Zufall')
+  const categoryGroup = page.getByRole('radiogroup', { name: "Worum geht's?" })
+  const hintGroup = page.getByRole('radiogroup', { name: 'Wie viele Hinweise?' })
+  assert.equal(await categoryGroup.getByRole('radio').count(), 10, '9 Kategorien + Zufall')
+  assert.equal(await hintGroup.getByRole('radio').count(), 3, 'Auswahl für 1, 2 oder 3 Hinweise')
+  assert.equal(await checkedHintOption(page), '2 Hinweise', 'Standard sind zwei Hinweise')
   for (const name of [
     'Trends',
     'Spicy',
@@ -167,7 +171,8 @@ async function run() {
   await expectText(page.locator('[data-testid=result-word]'), first.word)
   const resultImpostors = (await page.locator('[data-testid=result-impostors]').textContent()).trim()
   for (const name of first.impostors) assert.ok(resultImpostors.includes(name), `${name} wird als Impostor genannt`)
-  await expectText(page.locator('[data-testid=result-hints]'), `${first.hints[0]} und ${first.hints[1]}`)
+  await expectText(page.locator('[data-testid=result-hints]'), joinList(first.hints))
+  await page.getByText('Die Hinweise waren').waitFor()
   await settle(page)
   await shot(page, '10-aufloesung')
 
@@ -196,6 +201,14 @@ async function run() {
   assert.equal(await count(page, 'Spieler'), 3)
   assert.equal(await count(page, 'Impostor'), 1)
   await page.getByRole('radio', { name: /Dating Red Flags/ }).tap()
+
+  // Hinweise durchklicken: 2 → 3 → 1 → 3. Es ist immer genau eine Option gewählt.
+  for (const option of ['3 Hinweise', '1 Hinweis', '3 Hinweise']) {
+    await page.getByRole('radio', { name: option, exact: true }).tap()
+    assert.equal(await checkedHintOption(page), option)
+  }
+  await settle(page)
+  await shot(page, '12-hinweise-einstellung')
 
   // ── 7. Wischgeste: zu kurz = bleibt verdeckt, Tastatur funktioniert ebenfalls ───────────────
   step('Wischgeste: kurzes Wischen deckt nichts auf, Tastatur als Alternative')
@@ -229,10 +242,34 @@ async function run() {
   await page.getByRole('heading', { level: 1, name: 'Impostor' }).waitFor()
 
   // ── 9. Ein Impostor allein, drei Spieler ───────────────────────────────────────────────────
-  step('Kleinste Runde: 3 Spieler, 1 Impostor ohne Teamkollegen')
+  step('Kleinste Runde mit drei Hinweisen: 3 Spieler, 1 Impostor ohne Teamkollegen')
   await page.getByRole('button', { name: "Los geht's" }).tap()
-  await playRevealPhase(page, ['Anna', 'Ben', 'Cem'], { impostors: 1 })
-  await page.getByRole('button', { name: 'Spiel starten' }).waitFor()
+  const three = await playRevealPhase(page, ['Anna', 'Ben', 'Cem'], {
+    impostors: 1,
+    hints: 3,
+    impostorShot: '13-impostor-drei-hinweise',
+  })
+  await finishRound(page)
+  await expectText(page.locator('[data-testid=result-hints]'), joinList(three.hints))
+  await page.getByText('Die Hinweise waren').waitFor()
+
+  step('Ein Hinweis: Einstellung bleibt nach dem Neuladen erhalten und gilt für die nächste Runde')
+  await page.getByRole('button', { name: 'Einstellungen ändern' }).tap()
+  await page.getByRole('radio', { name: '1 Hinweis', exact: true }).tap()
+  await page.reload()
+  assert.equal(await checkedHintOption(page), '1 Hinweis')
+  await page.getByRole('button', { name: "Los geht's" }).tap()
+  const one = await playRevealPhase(page, ['Anna', 'Ben', 'Cem'], {
+    impostors: 1,
+    hints: 1,
+    impostorShot: '14-impostor-ein-hinweis',
+  })
+  assert.ok(!three.hints.includes(undefined) && one.hints.length === 1)
+  await finishRound(page)
+  await expectText(page.locator('[data-testid=result-hints]'), one.hints[0])
+  await page.getByText('Der Hinweis war').waitFor()
+  await page.getByRole('button', { name: 'Einstellungen ändern' }).tap()
+  await page.getByRole('heading', { level: 1, name: 'Impostor' }).waitFor()
 
   // ── 10. PWA: Manifest, Service Worker, Offline ─────────────────────────────────────────────
   step('PWA: Manifest, Service Worker und Offline-Start')
@@ -276,7 +313,7 @@ async function run() {
  * Deckt reihum alle Karten auf und prüft dabei Rollen, Begriff, Hinweise und Fortschritt.
  * Endet auf dem Bildschirm „Alle wissen Bescheid“.
  */
-async function playRevealPhase(page, expectedNames, { impostors, screenshots = false }) {
+async function playRevealPhase(page, expectedNames, { impostors, hints: hintCount = 2, screenshots = false, impostorShot }) {
   const total = expectedNames.length
   const cover = page.locator('[data-testid=cover-card]')
   const role = page.locator('[data-testid=role-card]')
@@ -301,14 +338,15 @@ async function playRevealPhase(page, expectedNames, { impostors, screenshots = f
     if (kind === 'impostor') {
       seen.impostors.push(name)
       const hints = await role.locator('[data-testid=hint]').allTextContents()
-      assert.equal(hints.length, 2, 'Impostor sieht genau zwei Hinweise')
+      assert.equal(hints.length, hintCount, `Impostor sieht genau ${hintCount} Hinweis(e)`)
+      assert.equal(new Set(hints).size, hintCount, 'kein Hinweis doppelt')
       assert.ok(seen.hints === null || sameList(seen.hints, hints), 'alle Impostor sehen dieselben Hinweise')
       seen.hints = hints
       assert.equal(await role.locator('[data-testid=secret-word]').count(), 0, 'Impostor sieht den Begriff nicht')
       seen[`team:${name}`] = (await role.locator('[data-testid=teammates]').textContent()).trim()
-      if (screenshots && !shotImpostor) {
+      if ((screenshots || impostorShot) && !shotImpostor) {
         shotImpostor = true
-        await shot(page, '05-rolle-impostor')
+        await shot(page, impostorShot ?? '05-rolle-impostor')
       }
     } else {
       assert.equal(kind, 'crew')
@@ -353,6 +391,27 @@ async function playRevealPhase(page, expectedNames, { impostors, screenshots = f
   }
 
   return seen
+}
+
+/** Vom Bildschirm „Alle wissen Bescheid“ bis zur Auflösung. */
+async function finishRound(page) {
+  await page.getByRole('button', { name: 'Spiel starten' }).tap()
+  await page.locator('[data-testid=starter][data-settled=true]').waitFor({ timeout: 8000 })
+  await page.getByRole('button', { name: 'Auflösen', exact: true }).tap()
+  await page.getByRole('button', { name: 'Ja, auflösen' }).tap()
+  await page.locator('[data-testid=result-word]').waitFor()
+}
+
+async function checkedHintOption(page) {
+  const group = page.getByRole('radiogroup', { name: 'Wie viele Hinweise?' })
+  const checked = group.locator('[role=radio][aria-checked=true]')
+  assert.equal(await checked.count(), 1, 'genau eine Hinweis-Option ist gewählt')
+  return checked.getAttribute('aria-label')
+}
+
+function joinList(items) {
+  if (items.length <= 1) return items[0] ?? ''
+  return `${items.slice(0, -1).join(', ')} und ${items[items.length - 1]}`
 }
 
 /** Die verdeckte Karte liegt vollständig über der Rollenkarte; an keiner Stelle scheint etwas durch. */

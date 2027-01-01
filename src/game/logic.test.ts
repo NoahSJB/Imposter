@@ -3,9 +3,11 @@ import { RANDOM_CATEGORY_ID, type Category, type Settings, type UsedWords } from
 import {
   createRound,
   defaultSettings,
+  MAX_HINTS,
   MAX_NAME_LENGTH,
   MAX_PLAYERS,
   maxImpostors,
+  MIN_HINTS,
   MIN_PLAYERS,
   normalizeSettings,
   pickWord,
@@ -35,15 +37,15 @@ function makeCategory(id: string, size: number): Category {
     colors: ['#000000', '#ffffff'],
     words: Array.from({ length: size }, (_, i) => ({
       word: `${id}-${i}`,
-      hints: [`${id}-${i}-a`, `${id}-${i}-b`],
+      hints: [`${id}-${i}-a`, `${id}-${i}-b`, `${id}-${i}-c`],
     })),
   }
 }
 
 const testCategories = [makeCategory('alpha', 5), makeCategory('beta', 3)]
 
-function settingsFor(playerCount: number, impostorCount: number, categoryId = 'alpha'): Settings {
-  return { playerCount, impostorCount, names: [], categoryId }
+function settingsFor(playerCount: number, impostorCount: number, categoryId = 'alpha', hintCount = 2): Settings {
+  return { playerCount, impostorCount, hintCount, names: [], categoryId }
 }
 
 describe('maxImpostors', () => {
@@ -78,6 +80,18 @@ describe('normalizeSettings', () => {
       impostorCount: 1,
     })
     expect(normalizeSettings({ playerCount: 4, impostorCount: 2 }, ids).impostorCount).toBe(1)
+  })
+
+  it('begrenzt die Zahl der Hinweise auf 1 bis 3', () => {
+    expect(normalizeSettings({ hintCount: 0 }, ids).hintCount).toBe(MIN_HINTS)
+    expect(normalizeSettings({ hintCount: 7 }, ids).hintCount).toBe(MAX_HINTS)
+    expect(normalizeSettings({ hintCount: 3 }, ids).hintCount).toBe(3)
+    expect(normalizeSettings({ hintCount: 'viele' as never }, ids).hintCount).toBe(2)
+  })
+
+  it('ergänzt die Hinweis-Einstellung bei Daten aus einer älteren Version', () => {
+    const legacy = { playerCount: 6, impostorCount: 2, names: ['A', 'B'], categoryId: 'beta' }
+    expect(normalizeSettings(legacy, ids)).toMatchObject({ playerCount: 6, impostorCount: 2, hintCount: 2 })
   })
 
   it('füllt die Namensliste auf und kürzt zu lange Namen', () => {
@@ -192,7 +206,60 @@ describe('createRound', () => {
     expect(round.category.id).toBe('beta')
     const entry = testCategories[1].words.find((w) => w.word === round.word)
     expect(entry).toBeDefined()
-    expect(round.hints).toEqual(entry?.hints)
+    expect(round.hints).toHaveLength(2)
+    for (const hint of round.hints) expect(entry?.hints).toContain(hint)
+  })
+
+  it('gibt den Impostorn genau so viele Hinweise wie eingestellt', () => {
+    const rng = seededRng(17)
+    for (let hintCount = MIN_HINTS; hintCount <= MAX_HINTS; hintCount++) {
+      for (let i = 0; i < 40; i++) {
+        const { round } = createRound({
+          settings: settingsFor(5, 2, 'alpha', hintCount),
+          categories: testCategories,
+          usedWords: {},
+          rng,
+        })
+        const entry = testCategories[0].words.find((w) => w.word === round.word)
+        expect(round.hints).toHaveLength(hintCount)
+        expect(new Set(round.hints).size).toBe(hintCount)
+        for (const hint of round.hints) expect(entry?.hints).toContain(hint)
+      }
+    }
+  })
+
+  it('zeigt bei drei Hinweisen alle Hinweise des Begriffs', () => {
+    const { round } = createRound({
+      settings: settingsFor(4, 1, 'alpha', 3),
+      categories: testCategories,
+      usedWords: {},
+      rng: seededRng(4),
+    })
+    const entry = testCategories[0].words.find((w) => w.word === round.word)
+    expect([...round.hints].sort()).toEqual([...(entry?.hints ?? [])].sort())
+  })
+
+  it('wechselt bei einem Hinweis zwischen den drei möglichen ab', () => {
+    const single = [makeCategory('solo', 1)]
+    const rng = seededRng(23)
+    const seen = new Set<string>()
+    for (let i = 0; i < 60; i++) {
+      const { round } = createRound({
+        settings: settingsFor(3, 1, 'solo', 1),
+        categories: single,
+        usedWords: {},
+        rng,
+      })
+      seen.add(round.hints[0])
+    }
+    expect(seen.size).toBe(3)
+  })
+
+  it('fängt ungültige Hinweis-Anzahlen ab', () => {
+    const tooMany = createRound({ settings: settingsFor(4, 1, 'alpha', 9), categories: testCategories, usedWords: {}, rng: seededRng(2) })
+    const tooFew = createRound({ settings: settingsFor(4, 1, 'alpha', 0), categories: testCategories, usedWords: {}, rng: seededRng(2) })
+    expect(tooMany.round.hints).toHaveLength(MAX_HINTS)
+    expect(tooFew.round.hints).toHaveLength(MIN_HINTS)
   })
 
   it('wählt bei „Zufall“ irgendeine vorhandene Kategorie', () => {
@@ -255,7 +322,7 @@ describe('createRound', () => {
 
   it('übernimmt eingetragene Namen und ergänzt fehlende', () => {
     const { round } = createRound({
-      settings: { playerCount: 3, impostorCount: 1, names: ['Mia', '', 'Mia'], categoryId: 'alpha' },
+      settings: { playerCount: 3, impostorCount: 1, hintCount: 2, names: ['Mia', '', 'Mia'], categoryId: 'alpha' },
       categories: testCategories,
       usedWords: {},
       rng: seededRng(1),

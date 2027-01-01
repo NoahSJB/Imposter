@@ -1,13 +1,23 @@
 import { motion } from 'framer-motion'
 import { useRef } from 'react'
 import { categories } from '../data'
-import { defaultName, MAX_NAME_LENGTH, MAX_PLAYERS, maxImpostors, MIN_PLAYERS } from '../game/logic'
-import { cx, playerColor } from '../lib/ui'
+import {
+  defaultName,
+  MAX_HINTS,
+  MAX_NAME_LENGTH,
+  MAX_PLAYERS,
+  maxImpostors,
+  MIN_HINTS,
+  MIN_PLAYERS,
+} from '../game/logic'
+import { cx, playerColor, vibrate } from '../lib/ui'
 import { RANDOM_CATEGORY_ID, type Settings } from '../types'
 import { Button, IconButton } from './Button'
 import { CheckIcon, QuestionIcon } from './icons'
 import { Screen } from './Screen'
 import { Stepper } from './Stepper'
+
+const hintOptions = Array.from({ length: MAX_HINTS - MIN_HINTS + 1 }, (_, index) => MIN_HINTS + index)
 
 interface SetupScreenProps {
   settings: Settings
@@ -160,6 +170,57 @@ export function SetupScreen({ settings, onChange, onStart, onOpenHelp }: SetupSc
               onSelect={() => onChange({ ...settings, categoryId: category.id })}
             />
           ))}
+        </div>
+      </section>
+
+      <section aria-labelledby="hints-heading" className="mt-8">
+        <h2 id="hints-heading" className="display text-2xl font-bold">
+          Wie viele Hinweise?
+        </h2>
+        <p className="mt-1 text-[0.9375rem] leading-snug text-white/75">
+          So viele Hinweiswörter sehen die Impostor statt des Begriffs.
+        </p>
+        <div
+          role="radiogroup"
+          aria-labelledby="hints-heading"
+          className="mt-3 grid grid-cols-3 gap-1 rounded-panel bg-white p-1.5 shadow-card"
+        >
+          {hintOptions.map((count) => {
+            const selected = settings.hintCount === count
+            return (
+              <button
+                key={count}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={count === 1 ? '1 Hinweis' : `${count} Hinweise`}
+                onClick={() => {
+                  if (selected) return
+                  vibrate(8)
+                  onChange({ ...settings, hintCount: count })
+                }}
+                className={cx(
+                  'relative flex h-16 flex-col items-center justify-center rounded-[1.1rem] transition-colors duration-200',
+                  selected ? 'text-white' : 'text-ink/70',
+                )}
+              >
+                {selected && (
+                  <motion.span
+                    layoutId="hint-count-marker"
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-[1.1rem] bg-royal shadow-soft"
+                    transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+                  />
+                )}
+                <span aria-hidden="true" className="display relative text-3xl leading-none font-extrabold">
+                  {count}
+                </span>
+                <span aria-hidden="true" className="relative mt-0.5 text-[0.8125rem] font-medium">
+                  {count === 1 ? 'Hinweis' : 'Hinweise'}
+                </span>
+              </button>
+            )
+          })}
         </div>
       </section>
 

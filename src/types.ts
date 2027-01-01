@@ -1,7 +1,10 @@
-/** Ein Begriff mit den zwei Hinweiswörtern, die nur die Impostor sehen. */
+/**
+ * Ein Begriff mit drei Hinweiswörtern. Wie viele davon die Impostor sehen,
+ * legt die Einstellung „Hinweise“ fest (1 bis 3).
+ */
 export interface WordEntry {
   word: string
-  hints: [string, string]
+  hints: [string, string, string]
 }
 
 /** Aufbau einer Kategorie-Datei in src/data/categories/*.json */
@@ -14,6 +17,11 @@ export interface Category {
   order: number
   /** Start- und Endfarbe des Verlaufs */
   colors: [string, string]
+  /**
+   * true für Kategorien aus Eigennamen und Titeln (Filme, Figuren, Marken).
+   * Nur dort dürfen Begriffe aus mehr als zwei Wörtern bestehen.
+   */
+  properNames?: boolean
   words: WordEntry[]
 }
 
@@ -23,6 +31,8 @@ export const RANDOM_CATEGORY_ID = 'zufall'
 export interface Settings {
   playerCount: number
   impostorCount: number
+  /** Wie viele Hinweiswörter die Impostor sehen (1 bis 3) */
+  hintCount: number
   /** Eingetragene Namen; leere Einträge werden zu „Spieler 1“, „Spieler 2“ … */
   names: string[]
   categoryId: string
@@ -38,7 +48,8 @@ export interface Round {
   players: Player[]
   category: Pick<Category, 'id' | 'name' | 'emoji' | 'colors'>
   word: string
-  hints: [string, string]
+  /** Die Hinweise dieser Runde – so viele, wie eingestellt sind */
+  hints: string[]
   /** id des Spielers, der die Runde eröffnet */
   starterId: number
 }

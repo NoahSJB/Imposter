@@ -29,6 +29,18 @@ const EXPECTED_CATEGORIES = [
 
 const normalize = (text: string) => text.trim().toLocaleLowerCase('de')
 
+/**
+ * Jeder Begriff muss EIN Begriff sein: ein einzelnes Wort (auch mit Bindestrich) oder ein
+ * fester Ausdruck aus höchstens zwei Wörtern wie „Flotter Dreier“ oder „Blind Date“.
+ * Beschreibungen und Sätze („Dusche zu zweit“) erkennt man an Füllwörtern wie diesen:
+ */
+const FILLER_WORDS = new Set(
+  `der die das den dem des ein eine einen einer im in am an auf aus zu zum zur mit ohne für von vom
+   und oder bei nach vor über unter ist sind war du dir dich ich mich mir er sie es wir ihr nur nie
+   kein keine nicht nein sein haben machen with of the and for`.split(/\s+/),
+)
+const MAX_WORDS = 2
+
 describe('Kategorien', () => {
   it('enthalten alle neun geforderten Kategorien in der richtigen Reihenfolge', () => {
     const names = [...categories].sort((a, b) => a.category.order - b.category.order).map((c) => c.category.name)
@@ -63,19 +75,32 @@ describe('Kategorien', () => {
       expect(duplicates).toEqual([])
     })
 
-    it('gibt jedem Begriff genau zwei verschiedene, nicht leere Hinweise', () => {
+    it('besteht nur aus einzelnen Begriffen, nicht aus Beschreibungen oder Sätzen', () => {
+      // Eigennamen und Titel („Der Herr der Ringe“, „Louis Vuitton“) sind ein Name und dürfen länger sein.
+      if (category.properNames) return
+
+      for (const entry of category.words) {
+        const words = entry.word.split(/\s+/)
+        expect(words.length, `„${entry.word}“ hat mehr als ${MAX_WORDS} Wörter`).toBeLessThanOrEqual(MAX_WORDS)
+        expect(entry.word, `„${entry.word}“ enthält Satzzeichen`).not.toMatch(/, |[;:„“"]/)
+        if (words.length > 1) {
+          const fillers = words.filter((word) => FILLER_WORDS.has(normalize(word)))
+          expect(fillers, `„${entry.word}“ ist eine Beschreibung, kein einzelner Begriff`).toEqual([])
+        }
+      }
+    })
+
+    it('gibt jedem Begriff genau drei verschiedene, nicht leere Hinweise', () => {
       for (const entry of category.words) {
         expect(entry.word.trim(), 'Begriff darf nicht leer sein').not.toBe('')
         expect(entry.word, `„${entry.word}“ hat Leerzeichen am Rand`).toBe(entry.word.trim())
-        expect(entry.hints, `„${entry.word}“ braucht zwei Hinweise`).toHaveLength(2)
+        expect(entry.hints, `„${entry.word}“ braucht drei Hinweise`).toHaveLength(3)
         for (const hint of entry.hints) {
           expect(typeof hint).toBe('string')
           expect(hint.trim(), `Hinweis zu „${entry.word}“ ist leer`).not.toBe('')
           expect(hint, `Hinweis „${hint}“ hat Leerzeichen am Rand`).toBe(hint.trim())
         }
-        expect(normalize(entry.hints[0]), `Hinweise zu „${entry.word}“ sind identisch`).not.toBe(
-          normalize(entry.hints[1]),
-        )
+        expect(new Set(entry.hints.map(normalize)).size, `Hinweise zu „${entry.word}“ wiederholen sich`).toBe(3)
       }
     })
 

@@ -1,6 +1,6 @@
 import { animate, AnimatePresence, motion, useMotionValue, useTransform } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import { cx, initial, joinNames, nameSizeClass, playerColor, vibrate, wordSizeClass } from '../lib/ui'
+import { cx, initial, joinList, nameSizeClass, playerColor, vibrate, wordSizeClass } from '../lib/ui'
 import type { Player, Round } from '../types'
 import { Button, IconButton } from './Button'
 import { FitText } from './FitText'
@@ -271,20 +271,25 @@ function RoleCard({ player, round, hidden }: RoleCardProps) {
         aria-hidden={hidden}
         data-testid="role-card"
         data-role="impostor"
-        className="flex h-full flex-col overflow-hidden rounded-card bg-linear-to-br from-[#ff6a5c] via-coral to-[#c2188c] px-6 pt-8 pb-7 text-white shadow-card short:pt-6 short:pb-5"
+        className="flex h-full flex-col overflow-x-hidden overflow-y-auto rounded-card bg-linear-to-br from-[#ff6a5c] via-coral to-[#c2188c] px-6 pt-8 pb-7 text-white shadow-card short:pt-6 short:pb-5"
       >
         <MaskIcon className="h-12 w-auto shrink-0 self-start text-white short:h-8 tiny:hidden" />
         <h2 className="display mt-5 text-5xl font-extrabold short:mt-3 short:text-4xl tiny:mt-0">Du bist Impostor</h2>
-        <p className="mt-2 text-[1.0625rem] leading-snug text-white/85 short:text-[0.9375rem]">
-          Du kennst den Begriff nicht. Bluffe dich durch – diese Hinweise helfen dir.
+        {/* Auf sehr kleinen Displays zählt jeder Pixel für die Hinweise – dort entfällt der Erklärtext. */}
+        <p className="mt-2 text-[1.0625rem] leading-snug text-white/85 short:text-[0.9375rem] tiny:hidden">
+          Du kennst den Begriff nicht. Bluffe dich durch –{' '}
+          {round.hints.length === 1 ? 'dieser Hinweis hilft' : 'diese Hinweise helfen'} dir.
         </p>
 
-        <ul className="mt-5 flex flex-wrap gap-2 short:mt-3" aria-label="Deine Hinweise">
+        <ul
+          className="mt-5 mb-3 flex flex-wrap gap-2 short:mt-3"
+          aria-label={round.hints.length === 1 ? 'Dein Hinweis' : 'Deine Hinweise'}
+        >
           {round.hints.map((hint) => (
             <li
               key={hint}
               data-testid="hint"
-              className="display rounded-full bg-white px-4 py-2 text-xl font-bold text-[#b0124f] short:py-1.5 short:text-lg"
+              className="display rounded-[1.4rem] bg-white px-4 py-2 text-xl leading-tight font-bold text-[#b0124f] short:py-1.5 short:text-lg"
             >
               {hint}
             </li>
@@ -292,14 +297,14 @@ function RoleCard({ player, round, hidden }: RoleCardProps) {
         </ul>
 
         <p
-          className="mt-auto rounded-control bg-black/15 px-4 py-3 text-[1.0625rem] leading-snug short:py-2.5 short:text-[0.9375rem]"
+          className="mt-auto shrink-0 rounded-control bg-black/15 px-4 py-3 text-[1.0625rem] leading-snug short:py-2.5 short:text-[0.9375rem]"
           data-testid="teammates"
         >
           {teammates.length === 0 ? (
             'Du bist allein unterwegs.'
           ) : (
             <>
-              Mit dir im Team: <strong className="font-semibold">{joinNames(teammates)}</strong>
+              Mit dir im Team: <strong className="font-semibold">{joinList(teammates)}</strong>
             </>
           )}
         </p>
@@ -312,7 +317,7 @@ function RoleCard({ player, round, hidden }: RoleCardProps) {
       aria-hidden={hidden}
       data-testid="role-card"
       data-role="crew"
-      className="flex h-full flex-col overflow-hidden rounded-card bg-linear-to-br from-[#2fe0b3] via-[#12b7a4] to-[#0b86b3] px-6 pt-8 pb-7 text-white shadow-card short:pt-6 short:pb-5"
+      className="flex h-full flex-col overflow-x-hidden overflow-y-auto rounded-card bg-linear-to-br from-[#2fe0b3] via-[#12b7a4] to-[#0b86b3] px-6 pt-8 pb-7 text-white shadow-card short:pt-6 short:pb-5"
     >
       <p className="text-[1.0625rem] font-medium text-white/85">
         <span aria-hidden="true">{round.category.emoji}</span> {round.category.name}

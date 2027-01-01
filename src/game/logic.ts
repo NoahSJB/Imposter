@@ -12,6 +12,8 @@ import { cryptoRng, pick, randomInt, shuffle, type Rng } from './random'
 export const MIN_PLAYERS = 3
 export const MAX_PLAYERS = 20
 export const MAX_NAME_LENGTH = 16
+export const MIN_HINTS = 1
+export const MAX_HINTS = 3
 
 /** Impostor bleiben immer in der Minderheit: 3–4 Spieler → 1, 5–6 → 2, 7–8 → 3 … */
 export function maxImpostors(playerCount: number): number {
@@ -25,6 +27,7 @@ export function defaultName(index: number): string {
 export const defaultSettings: Settings = {
   playerCount: 4,
   impostorCount: 1,
+  hintCount: 2,
   names: ['', '', '', ''],
   categoryId: RANDOM_CATEGORY_ID,
 }
@@ -41,6 +44,7 @@ function clamp(value: unknown, min: number, max: number, fallback: number): numb
 export function normalizeSettings(input: Partial<Settings> | null | undefined, categoryIds: readonly string[]): Settings {
   const playerCount = clamp(input?.playerCount, MIN_PLAYERS, MAX_PLAYERS, defaultSettings.playerCount)
   const impostorCount = clamp(input?.impostorCount, 1, maxImpostors(playerCount), 1)
+  const hintCount = clamp(input?.hintCount, MIN_HINTS, MAX_HINTS, defaultSettings.hintCount)
 
   const rawNames = Array.isArray(input?.names) ? input.names : []
   const names = rawNames
@@ -54,7 +58,7 @@ export function normalizeSettings(input: Partial<Settings> | null | undefined, c
       ? input.categoryId
       : RANDOM_CATEGORY_ID
 
-  return { playerCount, impostorCount, names, categoryId }
+  return { playerCount, impostorCount, hintCount, names, categoryId }
 }
 
 /**
@@ -110,7 +114,7 @@ export interface CreateRoundInput {
   rng?: Rng
 }
 
-/** Verteilt Rollen, zieht einen Begriff und bestimmt, wer anfängt. */
+/** Verteilt Rollen, zieht einen Begriff samt Hinweisen und bestimmt, wer anfängt. */
 export function createRound({ settings, categories, usedWords, rng = cryptoRng }: CreateRoundInput): {
   round: Round
   usedWords: UsedWords
@@ -121,6 +125,10 @@ export function createRound({ settings, categories, usedWords, rng = cryptoRng }
     categories.find((c) => c.id === settings.categoryId) ?? pick(categories, rng)
 
   const { entry, used } = pickWord(category, usedWords[category.id] ?? [], rng)
+
+  // Bei weniger als drei Hinweisen entscheidet der Zufall, welche es werden.
+  const hintCount = Math.min(MAX_HINTS, Math.max(MIN_HINTS, settings.hintCount))
+  const hints = shuffle(entry.hints, rng).slice(0, hintCount)
 
   const names = resolveNames(settings.names, settings.playerCount)
   const impostorCount = Math.min(settings.impostorCount, maxImpostors(settings.playerCount))
@@ -147,7 +155,7 @@ export function createRound({ settings, categories, usedWords, rng = cryptoRng }
         colors: category.colors,
       },
       word: entry.word,
-      hints: entry.hints,
+      hints,
       starterId: randomInt(players.length, rng),
     },
     usedWords: { ...usedWords, [category.id]: used },

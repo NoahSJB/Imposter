@@ -24,9 +24,9 @@ export function initial(name: string): string {
 }
 
 /** „Anna“, „Anna und Ben“, „Anna, Ben und Cem“ */
-export function joinNames(names: readonly string[]): string {
-  if (names.length <= 1) return names[0] ?? ''
-  return `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`
+export function joinList(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? ''
+  return `${items.slice(0, -1).join(', ')} und ${items[items.length - 1]}`
 }
 
 /** Schriftgröße passend zur Länge: kurze Begriffe groß, ganze Sätze kleiner. */

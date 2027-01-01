@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { cx, joinNames, wordSizeClass } from '../lib/ui'
+import { cx, joinList, wordSizeClass } from '../lib/ui'
 import type { Round } from '../types'
 import { Button } from './Button'
 import { FitText } from './FitText'
@@ -12,7 +12,7 @@ interface ResultScreenProps {
   onChangeSettings: () => void
 }
 
-/** Auflösung: der Begriff, die Impostor und ihre Hinweise. */
+/** Auflösung: der Begriff, die Impostor und die Hinweise, die sie hatten. */
 export function ResultScreen({ round, onNewRound, onChangeSettings }: ResultScreenProps) {
   const impostors = round.players.filter((p) => p.isImpostor).map((p) => p.name)
 
@@ -54,12 +54,12 @@ export function ResultScreen({ round, onNewRound, onChangeSettings }: ResultScre
             </p>
           </div>
           <FitText data-testid="result-impostors" className="display mt-1 text-4xl font-extrabold">
-            {joinNames(impostors)}
+            {joinList(impostors)}
           </FitText>
           <p className="mt-4 text-[1.0625rem] leading-snug text-white/90">
-            Die Hinweise waren{' '}
+            {round.hints.length === 1 ? 'Der Hinweis war' : 'Die Hinweise waren'}{' '}
             <strong className="font-semibold text-white" data-testid="result-hints">
-              {round.hints[0]} und {round.hints[1]}
+              {joinList(round.hints)}
             </strong>
             .
           </p>

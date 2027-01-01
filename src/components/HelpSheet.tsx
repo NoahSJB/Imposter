@@ -9,9 +9,9 @@ interface HelpSheetProps {
 }
 
 const rules = [
-  'Stellt ein, wie viele mitspielen, wie viele Impostor es gibt und aus welcher Kategorie der Begriff kommt.',
+  'Stellt ein, wie viele mitspielen, wie viele Impostor es gibt, aus welcher Kategorie der Begriff kommt und wie viele Hinweise die Impostor bekommen.',
   'Gebt das Handy reihum. Jeder wischt seine Karte nach oben, merkt sich den Inhalt und tippt auf „Weiter“.',
-  'Alle sehen denselben Begriff – nur die Impostor nicht. Sie bekommen stattdessen zwei Hinweiswörter.',
+  'Alle sehen denselben Begriff – nur die Impostor nicht. Sie bekommen stattdessen ein bis drei Hinweiswörter.',
   'Reihum nennt jeder ein Wort, das zum Begriff passt, ohne ihn zu verraten. Die Impostor bluffen mit.',
   'Diskutiert, stimmt ab, wen ihr für einen Impostor haltet, und tippt auf „Auflösen“.',
 ]
